@@ -1,0 +1,39 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: cleanwork
+      POSTGRES_PASSWORD: cleanwork
+      POSTGRES_DB: cleanwork_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+
+  backend:
+    build: ./backend
+    environment:
+      DB_USER: cleanwork
+      DB_PASS: cleanwork
+      DB_NAME: cleanwork_db
+      DB_HOST: db
+      DB_PORT: 5432
+      JWT_SECRET: supersecret_local
+      PORT: 5000
+    ports:
+      - '5000:5000'
+    depends_on:
+      - db
+  frontend:
+    build: ./frontend
+    ports:
+      - '5173:5173'
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - backend
+
+# frontend not included in compose by default; run with npm run dev locally
+volumes:
+  db_data:

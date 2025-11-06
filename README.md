@@ -8,36 +8,38 @@ Aplicativo web para transparência e participação comunitária em São Luís �
 
 O projeto tem duas partes principais:
 
-- `backend/` — API em Node.js (Express) que fornece endpoints para obras e demandas.
-- `frontend/` — Aplicação React (Vite) com mapa (Leaflet), formulário de novas demandas e listagem.
 
 Funcionalidades principais:
 
-- 🗺️ Listagem de obras públicas no mapa (Leaflet).
-- 📝 Criação de demandas comunitárias (opcional com localização geográfica).
-- 🌙 Alternância entre tema claro e escuro (persistido em localStorage).
-- ❌ Remoção da localização associada a uma demanda.
 
----
 
 ## ⚙️ Pré-requisitos
 
-- Node.js (recomendado 18+)
-- NPM ou Yarn
-- PostgreSQL (o backend usa Postgres via variáveis de ambiente)
 
----
 
-## 🛠️ Configuração do backend
+## 🛠️ Configuração do backend (Supabase)
 
-1. Crie um arquivo `.env` dentro de `backend/` com as variáveis:
+Este projeto usa PostgreSQL — se você estiver usando o Supabase (hosted Postgres), o mais simples é apontar o backend para o connection string do Supabase.
+
+1. Crie um arquivo `.env` dentro de `backend/` com uma das opções:
+
+Opção A — usar connection string do Supabase (recomendada):
 
 ```env
-DB_USER=seu_usuario
-DB_HOST=localhost
-DB_NAME=seu_banco
-DB_PASS=sua_senha
+DATABASE_URL=postgresql://<DB_USER>:<DB_PASS>@<DB_HOST>:5432/<DB_NAME>
+JWT_SECRET=<uma_chave_secreta>
+PORT=5000
+```
+
+Opção B — usar variáveis individuais:
+
+```env
+DB_USER=<seu_usuario>
+DB_HOST=<host_do_db>
+DB_NAME=<seu_db>
+DB_PASS=<sua_senha>
 DB_PORT=5432
+JWT_SECRET=<uma_chave_secreta>
 PORT=5000
 ```
 
@@ -49,28 +51,56 @@ npm install
 npm run dev    # usa nodemon; ou npm start
 ```
 
-> ❗ Observação: o projeto NÃO cria automaticamente as tabelas no banco (o script de init foi removido). Crie a tabela `demandas` manualmente ou use sua ferramenta de migração favorita.
+3. Aplique a migração SQL para criar as tabelas (na pasta `backend/migrations/init.sql`). Use o cliente SQL do Supabase ou o psql com a connection string.
 
-O BANCO DE DADOS VAI SER O POSTGRESQL
+No painel do Supabase: abra SQL Editor -> cole o conteúdo de `backend/migrations/init.sql` e execute.
 
-Exemplo SQL para criar a tabela `demandas`:
+4. Crie um usuário administrador (opção segura): use o endpoint de registro do backend e defina role="admin". Exemplo (substitua <URL_BACKEND>):
 
-```sql
-CREATE TABLE demandas (
-  id SERIAL PRIMARY KEY,
-  titulo TEXT NOT NULL,
-  descricao TEXT NOT NULL,
-  bairro TEXT,
-  latitude DOUBLE PRECISION,
-  longitude DOUBLE PRECISION,
-  usuario_id INTEGER,
-  status TEXT DEFAULT 'aberta',
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
+```powershell
+curl -X POST <URL_BACKEND>/api/register -H "Content-Type: application/json" -d '{"email":"admin@cleanwork.local","password":"senhaSegura123","role":"admin"}'
 ```
 
----
+5. Inicie o frontend:
 
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Observações importantes:
+- Ao usar Supabase, prefira usar uma conexão dedicada para testes (projeto Supabase separado) para não poluir dados de produção.
+- `DATABASE_URL` com SSL é suportado; o backend define `ssl: { rejectUnauthorized: false }` quando `DATABASE_URL` estiver presente.
+- A API espera JWT em Authorization: Bearer <token> para rotas protegidas.
+
+## 🧪 Testes automatizados
+
+Os testes backend usam Jest + Supertest e fazem chamadas reais ao servidor (via `app`). Recomenda-se rodar contra um banco de testes.
+
+Para rodar os testes:
+
+```powershell
+cd backend
+npm install
+npm test
+```
+
+Os testes criam usuários temporários e removem esses usuários ao final (teardown). Se quiser isolar mais, crie um banco de teste e aponte o `.env` para ele.
+
+## 🐳 Docker (opcional)
+
+Incluí um `Dockerfile` para o backend e um `docker-compose.yml` básico que sobe um Postgres e o backend:
+
+```powershell
+# Inicia Postgres + backend (variáveis e credenciais definidas no compose)
+docker compose up --build
+```
+
+Observações:
+- O compose não inclui o frontend (recomendado rodar localmente durante desenvolvimento). Se quiser, eu posso adicionar serviço para o frontend também.
+
+---
 ## 🎨 Configuração do frontend
 
 1. Instale as dependências:
@@ -88,7 +118,6 @@ npm run dev
 
 3. Abra [http://localhost:5173](http://localhost:5173) no navegador.
 
----
 
 ## 📊 Estrutura do projeto
 
